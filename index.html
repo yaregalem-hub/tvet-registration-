@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TVET Student Registration</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #eef2f3; padding: 15px; text-align: center; }
+        .box { background: white; padding: 25px; border-radius: 15px; width: 95%; max-width: 400px; margin: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: left; }
+        h2 { text-align: center; color: #333; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+        label { font-size: 13px; font-weight: bold; color: #666; display: block; margin-top: 10px; }
+        button { background: #3ecf8e; color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 20px; font-size: 16px; }
+        #status { text-align: center; font-weight: bold; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <h2>Student Registration</h2>
+    
+    <label>Full Name:</label>
+    <input type="text" id="studentName" placeholder="Enter Full Name">
+
+    <label>Student ID:</label>
+    <input type="text" id="studentId" placeholder="Enter Student ID">
+
+    <label>Department:</label>
+    <select id="department">
+        <option value="">-- Select Dept --</option>
+        <option value="Auto">Auto</option>
+        <option value="P. Installation">P. Installation</option>
+        <option value="Wood Work">Wood Work</option>
+        <option value="HNS">HNS</option>
+        <option value="Accounting">Accounting</option>
+    </select>
+
+    <label>Passport Photo (Image):</label>
+    <input type="file" id="photoInput" accept="image/*">
+
+    <label>Supporting Documents (PDF):</label>
+    <input type="file" id="fileInput">
+
+    <button id="submitBtn">Submit Registration</button>
+    <p id="status"></p>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://pxyzlrqylkdzqkxfnvwd.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4eXpscnF5bGtkenFreGZudndkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMTY3NTgsImV4cCI6MjA4ODg5Mjc1OH0.LKTTxUtsN_CMhsn7bpcbRJ-RNWDM7vaAIATkjBDym_4";
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    document.getElementById("submitBtn").onclick = async function() {
+        const name = document.getElementById("studentName").value;
+        const id = document.getElementById("studentId").value;
+        const dept = document.getElementById("department").value;
+        const photo = document.getElementById("photoInput").files[0];
+        const file = document.getElementById("fileInput").files[0];
+        const status = document.getElementById("status");
+
+        if(!name || !id || !dept || !photo || !file) return alert("All fields are required!");
+
+        status.innerText = "⌛ Uploading... Please wait.";
+        status.style.color = "blue";
+
+        try {
+            const pPath = `photos/${Date.now()}_${photo.name}`;
+            const fPath = `documents/${Date.now()}_${file.name}`;
+
+            await client.storage.from("student-assets").upload(pPath, photo);
+            await client.storage.from("student-assets").upload(fPath, file);
+
+            const pUrl = client.storage.from("student-assets").getPublicUrl(pPath).data.publicUrl;
+            const fUrl = client.storage.from("student-assets").getPublicUrl(fPath).data.publicUrl;
+
+            const { error } = await client.from("students").insert([{
+                name: name, student_id: id, department: dept, photo_url: pUrl, file_url: fUrl
+            }]);
+
+            if (error) throw error;
+
+            status.innerText = "✅ Registration Successful!";
+            status.style.color = "green";
+            alert("Thank you! Your registration is complete.");
+            location.reload();
+
+        } catch(e) {
+            status.innerText = "❌ Error: " + e.message;
+            status.style.color = "red";
+        }
+    };
+</script>
+</body>
+</html>
